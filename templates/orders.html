@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Orders</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Customer Orders</h2>
+        <a href="{{ url_for('admin_bp.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card shadow">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>User ID</th>
+                        <th>Total Amount</th>
+                        <th>Status</th>
+                        <th>Reason (If Declined)</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    {% set status = order.status|lower %}
+                    <tr>
+                        <td><strong>#{{ order.id }}</strong></td>
+                        <td>{{ order.user_id }}</td>
+                        <td>P{{ "{:,.2f}".format(order.total_amount) }}</td>
+                        <td>
+                            {% if status == 'pending' %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            {% elif status == 'approved' %}
+                                <span class="badge bg-primary">Approved</span>
+                            {% elif status == 'shipped' %}
+                                <span class="badge bg-info">Shipped</span>
+                            {% elif status == 'delivered' %}
+                                <span class="badge bg-success">Delivered</span>
+                            {% else %}
+                                <span class="badge bg-danger">Declined</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ order.decline_reason or '-' }}</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                {# CASE 1: PENDING -> SHOW APPROVE/DECLINE #}
+                                {% if status == 'pending' %}
+                                    <a href="{{ url_for('admin_bp.approve_order', id=order.id) }}" class="btn btn-success btn-sm">Approve</a>
+                                    
+                                    <form action="{{ url_for('admin_bp.decline_order', id=order.id) }}" method="POST" class="d-flex gap-1">
+                                        <input type="text" name="reason" placeholder="Reason" class="form-control form-control-sm" required style="width: 130px;">
+                                        <button type="submit" class="btn btn-danger btn-sm">Decline</button>
+                                    </form>
+
+                                {# CASE 2: APPROVED -> SHOW SHIP #}
+                                {% elif status == 'approved' %}
+                                    <a href="{{ url_for('admin_bp.ship_order', id=order.id) }}" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-truck"></i> Mark as Shipped
+                                    </a>
+
+                                {# CASE 3: SHIPPED -> SHOW DELIVER #}
+                                {% elif status == 'shipped' %}
+                                    <a href="{{ url_for('admin_bp.deliver_order', id=order.id) }}" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-check-circle"></i> Mark as Delivered
+                                    </a>
+
+                                {# CASE 4: FINALIZED #}
+                                {% else %}
+                                    <span class="text-muted">No actions available</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="container mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
